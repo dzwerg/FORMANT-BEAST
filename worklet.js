@@ -1,4 +1,4 @@
-import { Engine } from './engine.js'
+import { Engine } from './engine.js?v=alpine1'
 class Beast extends AudioWorkletProcessor {
   constructor() {
     super()
@@ -6,6 +6,7 @@ class Beast extends AudioWorkletProcessor {
     this.port.onmessage = ({ data }) => {
       if (data.ops) engine.set(data)
       else if (data.bend !== undefined) engine.bend = data.bend
+      else if (data === 'reset') engine.reset()
       else if (data === 'stop') for (const v of engine.voices) v.stop()
       else engine.note(...data)
     }
@@ -13,7 +14,12 @@ class Beast extends AudioWorkletProcessor {
   process(_, out) {
     this.engine.render(out[0][0])
     const step = this.engine.step | 0
-    if (step !== this.last) this.port.postMessage((this.last = step))
+    const phone = this.engine.phone || ''
+    if (step !== this.last || phone !== this.phone) {
+      this.last = step
+      this.phone = phone
+      this.port.postMessage({ step, phone })
+    }
     return true
   }
 }

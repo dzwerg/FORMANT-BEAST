@@ -21,7 +21,7 @@ export function audio(p, onStep, onWav) {
   return Promise.all([ready, running])
 }
 async function setup(p, onStep, onWav) {
-  await ctx.audioWorklet.addModule('./worklet.js')
+  await ctx.audioWorklet.addModule('./worklet.js?v=alpine1')
   node = new AudioWorkletNode(ctx, 'beast', { outputChannelCount: [1] })
   node.port.onmessage = (e) => onStep(e.data)
   filter = ctx.createBiquadFilter()
