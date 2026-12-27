@@ -18,6 +18,6 @@ Owner authorizes tested static releases via gh-pages only. No merge to main.
 ## Attack hiss · WEB
 - [x] Isolate speech noise paths against c425da4. Check 50 ms onsets, note reuse, overlapping tails, plosives and consonant preservation.
 - [x] Correct only the singing vowel breath peak and P excitation. Run paired DSP and complete browser regressions.
-- [ ] Verify public gh-pages asset and browser audio.
+- [x] Verify public gh-pages asset and browser audio.
 - [x] Attack-only Pages run 52121650519 succeeded. Reproduce the additional Vox / Haut V release report on that build, then verify both fixes together.
 - [x] Compare AH to V release under NOTE with English I love you, coda enabled, 35 ms morph and 680 ms release. Preserve the voiced path and other final consonants.
