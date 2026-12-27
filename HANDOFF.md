@@ -22,3 +22,16 @@ All five test commands in README passed locally. Chromium tested MIDI mock chord
 
 ## Alpine Edition · live
 3461255 published as gh-pages c359307 via successful run 52117680828. All eight public assets at https://dzwerg.github.io/FORMANT-BEAST/ compared byte for byte with web/. Ran browser.cjs, alpine.cjs and teacher.cjs against the public URL in Chromium using a temporary HOME with the cloud environment's system proxy CA in the temporary NSS database. TLS checks enabled. WAV peak 8573, menus 9.95:1, live syllable and MIDI mock tests passed, all 24 Teacher examples produced nonzero audio and all A/B comparisons passed. No edits to main or native targets. Limitations as above.
+
+## Attack hiss · paired regression
+Baseline c425da4 matched gh-pages c359307. The original engine fails the new A envelope check. Even with phoneme hiss at zero, the eight unvoiced operators rose to full peak before decaying to small sustain values. The changing random stream and different patches vary the attack. Singing vowels now rise to the configured sustain level in the original attack time. This removes the transient component of the U envelopes during vowels. Voiced operators and their attack times are untouched.
+
+P is unvoiced, so muting U in the test did not change its first 50 ms. Its wide noise skirt came from a single resonance, followed by retuning the remaining burst from 1300 to 3000 Hz on entry to AU. A dedicated pair of per-voice lip resonances keeps that burst centered on P until it decays. Gain compensation preserves its body. No master filtering, GUI, factory data, randomizer or other runtime changes. No stale formant, glottal or previous fricative state found. SCH, P and CH steals matched clean I starts with aligned PRNG seeds. Tests use synthetic inputs, no field recording or human intelligibility score.
+
+Reproduce with Node 24 in the repository root
+
+    before=$(mktemp -d)
+    git archive c425da4:web | tar -xC "$before"
+    node attack.mjs "$before/engine.js"
+
+Standalone node attack.mjs also runs without an archive. 120 attacks each for 20 vowels and diphthongs, 48 kHz, six pitches, four velocities and four carrier attacks. Subtract the same render with negligible U gain to isolate stochastic breath from harmonics, then measure above 4 kHz with an offline FIR. Mean energy per vowel fell by at least 20.13 dB. Peak residual after velocity normalization was -62.1 dBFS. 120 PAULCHEN pairs showed P HF -44.43 to -58.58 dBFS, total P RMS -32.76 to -32.62 dBFS, isolated P to AU tail HF down 22.90 dB. CH matched exactly. All 22 other consonant and 128 legacy program attack checks, settled vowel and dry glottal null checks passed. Rapid four-note bursts with long releases and steals at 44.1/48 kHz passed. node test.mjs, vocal.mjs, browser.cjs, alpine.cjs and teacher.cjs all passed locally. Next verify deployment.

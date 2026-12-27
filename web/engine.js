@@ -39,6 +39,8 @@ class Voice {
     this.tail = new Float64Array(16)
     this.active = false
     this.tract = Array.from({ length: 4 }, () => new Peak())
+    this.lip = new Peak()
+    this.lipBand = new Peak()
     this.source = new Float32Array(128)
     this.freq = new Float64Array(3)
   }
@@ -50,6 +52,7 @@ class Voice {
     this.elapsed = this.phoneAge = this.hiss = this.transpose = 0
     this.voicing = 1
     this.lastPhone = ''
+    this.lipBurst = false
     for (const filter of this.tract) filter.x = filter.y = 0
     this.release = -1
     this.startTime = time
@@ -141,6 +144,17 @@ class Voice {
       this.tract[i].tune(this.freq[i], i === 0 ? 5 : 9, sr)
     }
     const burst = f[6] ? Math.exp((-t * 1000) / f[6]) : 1
+    // A lip release is a low, compact burst. Keep its tail at the lip
+    // resonance instead of retuning it to the default hiss band on P → AU.
+    if (sound === 'P' && t === 0) {
+      this.lip.x = this.lip.y = 0
+      this.lipBand.x = this.lipBand.y = 0
+      this.lipBand.tune(f[5], 2, sr)
+      this.lip.tune(f[5], 1.5, sr)
+      this.lipBurst = true
+    } else if (sound !== 'P' && (f[4] || this.hiss < 1e-6)) {
+      this.lipBurst = false
+    }
     this.tract[3].tune(f[5] || 3000, 2, sr)
     this.voicing += ((f[3] ?? 1) - this.voicing) * mix
     this.hiss +=
@@ -170,10 +184,13 @@ class Voice {
     const amount = this.velocity * fade * gate
     for (let i = 0; i < out.length; i++) {
       this.seed = (Math.imul(this.seed, 1664525) + 1013904223) | 0
-      const air =
-        noise.run(this.seed / 2147483648) *
-        (this.hiss + 0.045 * engine.head) *
-        amount
+      const white = this.seed / 2147483648
+      const turbulence = noise.run(white)
+      // Normalize the energy of the two resonances (Q = 2 and 1.5).
+      const air = this.lipBurst
+        ? (this.lip.run(this.lipBand.run(white)) * 1.32 * this.hiss +
+            turbulence * 0.045 * engine.head) * amount
+        : turbulence * (this.hiss + 0.045 * engine.head) * amount
       const x = src[i] * this.voicing * trill * gate
       const low = a.run(x),
         mid = b.run(x),
@@ -194,6 +211,8 @@ class Voice {
       phase = this.phase
     this.age += dt
     if (this.release >= 0) this.release += dt
+    // Only vowels have three formants without consonant excitation parameters.
+    const vowel = singing && phones[this.lastPhone].length === 3
     let alive = false
     for (let j = 15; j >= 0; j--) {
       const o = ops[j],
@@ -210,6 +229,10 @@ class Voice {
             : o.sustain +
               (1 - o.sustain) * Math.max(0, 1 - (this.age - o.attack) / o.decay)
       if (singing && this.release < 0 && j === 0) after = Math.max(after, 0.75)
+      // For vowels retain the breath attack time and steady level, without
+      // retriggering the unvoiced bank's consonant peak on every key press.
+      if (vowel && this.release < 0 && j >= 8)
+        after = o.sustain * (this.age < o.attack ? this.age / o.attack : 1)
       env[j] = after
       if (!o.level || (!before && !after)) {
         if (j < 8 && j % width) this.bus.fill(0)

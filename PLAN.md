@@ -14,3 +14,8 @@ Owner authorizes tested static releases via gh-pages only. No merge to main.
 - [x] WP9–10 Alpine shell, responsive expert controls and interactive A/B teaching.
 - [x] WP11 Inspect screenshots for each package, exercise controls, measure polyphonic stress, retest legacy features and verify public Pages build.
 - [x] Local Chromium and Node verification, including open-menu contrast, live editing, all A/B examples and original program equality.
+
+## Attack hiss · WEB
+- [x] Isolate speech noise paths against c425da4. Check 50 ms onsets, note reuse, overlapping tails, plosives and consonant preservation.
+- [x] Correct only the singing vowel breath peak and P excitation. Run paired DSP and complete browser regressions.
+- [ ] Verify public gh-pages asset and browser audio.
