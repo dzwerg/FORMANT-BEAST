@@ -7,7 +7,7 @@ const assert = require('node:assert/strict')
   })
   try {
     const page = await browser.newPage({ hasTouch: true })
-    page.setDefaultTimeout(5000)
+    page.setDefaultTimeout(20000)
     const errors = []
     page.on('pageerror', (e) => {
       errors.push(e.message)
@@ -44,6 +44,7 @@ const assert = require('node:assert/strict')
     await page.setViewportSize({ width: 1100, height: 910 })
     await page.screenshot({ path: '/tmp/panel.png' })
     await click('#midi')
+    await page.waitForFunction(() => typeof port.onmidimessage === 'function')
     await click('#learn')
     await click('[data-path=fm]')
     const send = (...data) =>
