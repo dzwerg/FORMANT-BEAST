@@ -24,4 +24,4 @@ Owner authorizes tested static releases via gh-pages only. No merge to main.
 
 ## H aspiration · WEB
 - [x] Reproduce H hiss, separate aspiration from direct frication and compare H, HO, O, SCH O and H releases against e2cd05e.
-- [ ] Verify the updated AudioWorklet on Pages.
+- [x] Verify the updated AudioWorklet on Pages.
