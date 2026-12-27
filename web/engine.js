@@ -157,8 +157,15 @@ class Voice {
     }
     this.tract[3].tune(f[5] || 3000, 2, sr)
     this.voicing += ((f[3] ?? 1) - this.voicing) * mix
-    this.hiss +=
-      ((f[4] || 0) * burst - this.hiss) * (f[6] ? 1 : Math.max(0.22, mix))
+    if (released && sound === 'V') {
+      // A voiced labiodental ends with brief, weak friction. It must not
+      // sustain the onset noise for the full pitched release.
+      const friction = f[4] * 0.18 * Math.exp(-this.release / 0.08)
+      this.hiss += (friction - this.hiss) * mix
+    } else {
+      this.hiss +=
+        ((f[4] || 0) * burst - this.hiss) * (f[6] ? 1 : Math.max(0.22, mix))
+    }
     this.transpose += (offset - this.transpose) * mix
     const detune = (((this.startTime % 3) - 1) * s.spread) / 100
     const src = this.source
