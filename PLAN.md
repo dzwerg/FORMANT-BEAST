@@ -7,3 +7,9 @@ Owner authorizes tested static releases via gh-pages only. No merge to main.
 - [x] Instrument — 128 original sounds, both dice and undo, local storage and JSON, MIDI Learn, multitouch, WAV and responsive controls.
 - [x] Verify audio, MIDI and UI, document evidence and limitations, publish isolated static files and verify public playback.
 - [x] Correct WAV header and verify stereo decoding, tuning, all isolated operators and parameter effects.
+
+## Alpine Edition · WEB
+- [ ] WP1–4 Local phonetic model, per-voice envelope, chord-aware syllables and DE/EN editing. Develop controls alongside each mode.
+- [ ] WP5–8 Automatic/manual registers, drones, robot rhythms and additional presets. Preserve original bank.
+- [ ] WP9–10 Alpine shell, responsive expert controls and interactive A/B teaching.
+- [ ] WP11 Inspect screenshots for each package, exercise controls, measure polyphonic stress, retest legacy features and verify public Pages build.
