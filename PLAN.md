@@ -11,5 +11,6 @@ Owner authorizes tested static releases via gh-pages only. No merge to main.
 ## Alpine Edition · WEB
 - [x] WP1–4 Local phonetic model, per-voice envelope, chord-aware syllables and DE/EN editing. Develop controls alongside each mode.
 - [x] WP5–8 Automatic/manual registers, drones, robot rhythms and additional presets. Preserve original bank.
-- [ ] WP9–10 Alpine shell, responsive expert controls and interactive A/B teaching.
+- [x] WP9–10 Alpine shell, responsive expert controls and interactive A/B teaching.
 - [ ] WP11 Inspect screenshots for each package, exercise controls, measure polyphonic stress, retest legacy features and verify public Pages build.
+- [x] Local Chromium and Node verification, including open-menu contrast, live editing, all A/B examples and original program equality.
