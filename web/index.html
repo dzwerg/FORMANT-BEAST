@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FORMANT BEAST · DATENZWERGS EDELSCHROTT</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header>
+<div><small>DATENZWERGS &nbsp; / &nbsp; EDELSCHROTT</small>
+<h1>FORMANT <em>BEAST</em></h1></div>
+<div class="line"><button id="power">● AUDIO ON</button><button id="midi">MIDI</button><button id="learn">LEARN</button><button id="rec">● WAV</button></div>
+</header>
+<section class="screen">
+<div><small id="bank">FACTORY</small><select aria-label="Preset" id="preset"></select><strong id="name"></strong></div>
+<canvas width="500" height="130"></canvas>
+<div class="read"><small>VOWEL</small><b id="letter">A</b></div>
+</section>
+<div class="tools line">
+<button id="prev" aria-label="Vorheriges Preset">◀</button><button id="next" aria-label="Nächstes Preset">▶</button>
+<button id="save">SAVE</button><button id="load">IMPORT</button><input id="file" type="file" accept=".json" hidden><button id="export">EXPORT</button>
+<span class="spacer"></span><button id="undo" aria-label="Undo">↶</button><button id="dice" title="Musikalischer Zufall" aria-label="Musikalischer Zufall">⚄</button><button id="chaos" title="CHAOS" aria-label="CHAOS">⚄</button>
+</div>
+<nav></nav>
+<article id="panel"></article>
+<footer class="line"><button id="down">−</button><span id="oct"></span><button id="up">+</button><output role="status">Bereit · Taste spielen</output><label>VOL <input aria-label="Volume" id="vol" type="range" min="0" max="1" step=".01" value=".68"></label><button id="panic">STOP</button></footer>
+<div id="keys"></div>
+</main>
+<script type="module" src="app.js"></script>
+</html>
