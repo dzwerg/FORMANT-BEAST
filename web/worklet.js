@@ -6,6 +6,7 @@ class Beast extends AudioWorkletProcessor {
     this.port.onmessage = ({ data }) => {
       if (data.ops) engine.set(data)
       else if (data.bend !== undefined) engine.bend = data.bend
+      else if(data==='reset')engine.reset()
       else if (data === 'stop') for (const v of engine.voices) v.stop()
       else engine.note(...data)
     }

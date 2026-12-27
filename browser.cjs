@@ -22,7 +22,7 @@ const assert = require('node:assert/strict')
     await page.goto(process.argv[2] || 'http://localhost:8210')
     const click = (s) => page.locator(s).click()
     await page.waitForSelector('#keys button')
-    assert.equal(await page.locator('option').count(), 128)
+    assert.equal(await page.locator('option').count(), 140)
     for (const width of [1280, 820, 390]) {
       await page.setViewportSize({ width, height: 1024 })
       for (const label of [

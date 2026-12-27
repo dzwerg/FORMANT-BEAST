@@ -1,7 +1,7 @@
 import { Engine } from './web/engine.js'
 import { factory, valid, sound } from './web/patch.js'
 import assert from 'node:assert/strict'
-assert.equal(new Set(factory.map((x) => x.name)).size, 128)
+assert.equal(new Set(factory.map((x) => x.name)).size, 140)
 for (let i = 0; i < 1000; i++)
   for (const c of [false, true]) assert(valid(sound(i % 128, true, c)))
 const b = new Float32Array(128)

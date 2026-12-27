@@ -1,3 +1,4 @@
+import {speech,checkSpeech} from "./speech.js"
 export const ranges = {
   route: [0, 3, 1],
   fm: [0, 6],
@@ -142,6 +143,7 @@ export function valid(p) {
     )
   return (
     p?.version === 1 &&
+    (!("speech" in p)||checkSpeech(p.speech))&&
     typeof p.name === 'string' &&
     p.name.length <= 64 &&
     check(p, ranges) &&
@@ -152,4 +154,40 @@ export function valid(p) {
     p.ops.length === 16 &&
     p.ops.every((o) => check(o, opRanges))
   )
+}
+
+// Additional instruments keep all legacy program numbers stable.
+const alpine=[
+ ['Alpine Chaos',98,'NOTE','HO LA REI DU LI ÖH',12,4.7],
+ ['Digital Yodel Choir',22,'CLOCK','HO LA REI DU DO DL DU',7,3.8],
+ ['Alpine Musette',66,'HOLD','LA LI LE LU',5,2.4],
+ ['Paris trifft Edelschrott',42,'NOTE','SCH A N SONG ÖH',0,1.7],
+ ['MONK WITHOUT LUNGS',17,'MANTRA','O M',0,1],
+ ['DIGITAL TV HOST 1985',70,'ROBOT','DI GI TAL T V HOST',0,1],
+ ['A cappella · Morgenrot',21,'ADSR','M A A NG',0,1],
+ ['Beatbox · Keller',83,'NOTE','P T K SCH B TS F K',0,1],
+ ['Eisgeist',36,'RELEASE','Ü CH Ä R AU NG',0,1],
+ ['Nebelkamm',33,'MANTRA','Ü NG',0,1],
+ ['Alpenfunk',61,'ROBOT','HA LO WELT',0,1],
+ ['Echo der Gipfel',105,'NOTE','HO LA REI DU DO DL DU',9,3.1]
+]
+for(const [i,[name,base,mode,line,jump,flip]] of alpine.entries()){
+ const p=sound(base),s=speech(mode)
+ Object.assign(p,{name,jodel:+!!jump,jump,flip,seq:0,speech:s,reed:i===5?.96:.81,air:.035,cutoff:i===4?3450:10500,bpm:i===5?105:124})
+ s.line=line.split(' ')
+ s.text=line
+ s.coda=mode!=='CLOCK'&&mode!=='ROBOT'
+ p.ops[0].attack=.012
+ if(mode==='MANTRA'){
+ s.ph=[s.line[0],s.line[0],s.line[0],s.line[1]]
+ s.time[2]=3.8
+ s.smooth=.41
+ s.spread=11
+ p.chorus=.89
+ p.room=.67
+ }
+ if(i===6)s.ph=s.line.slice()
+ if(i===7){s.smooth=0;s.time[2]=.12;p.room=.04;p.chorus=0}
+ if(i===10){s.repeat=3;s.shift=12;s.glitch=.43}
+ factory.push(p)
 }

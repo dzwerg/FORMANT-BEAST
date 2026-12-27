@@ -1,3 +1,4 @@
+import {phones,glide,parse} from './speech.js'
 const tau = 2 * Math.PI
 const wave = Float32Array.from({ length: 16384 }, (_, i) =>
   Math.sin((tau * i) / 16384),
@@ -37,12 +38,19 @@ class Voice {
     this.env = new Float64Array(16)
     this.tail = new Float64Array(16)
     this.active = false
+    this.tract=Array.from({length:4},()=>new Peak())
+    this.source=new Float32Array(128)
+    this.freq=new Float64Array(3)
   }
   start(id, n, velocity, time) {
     this.id = id
     this.hz = 440 * 2 ** ((n - 69) / 12)
     this.velocity = velocity
     this.age = 0
+    this.elapsed=this.phoneAge=this.hiss=this.transpose=0
+    this.voicing=1
+    this.lastPhone=''
+    for(const filter of this.tract)filter.x=filter.y=0
     this.release = -1
     this.startTime = time
     this.active = true
@@ -56,7 +64,77 @@ class Voice {
       this.release = 0
     }
   }
-  render(buf, p, sr, pitch, head) {
+  // Plan one block of a single singer. Cursor changes do not replace released tails.
+  sing(out,engine,pitch){
+    const {p,sr}=engine,s=p.speech,dt=out.length/sr
+    const clock=s.mode==='CLOCK'||s.mode==='ROBOT',robot=s.mode==='ROBOT'
+    const env=s.mode==='ADSR'||s.mode==='MANTRA'
+    const released=this.release>=0
+    const length=30/p.bpm/(robot?s.repeat:1)
+    if(clock&&!released&&this.tick!==engine.tick){
+      this.tick=engine.tick
+      this.slot=engine.step|0
+      this.elapsed=0
+    }
+    const {list,nucleus}=engine.lines[this.slot%engine.lines.length]
+    const age=this.elapsed
+    let sound,offset=0
+    if(env){
+      const phase=released?3:s.mode==='MANTRA'?2:this.age<s.time[0]?0:this.age<s.time[0]+s.time[1]?1:2
+      sound=s.ph[phase]
+      offset=s.pitch[phase]
+    }else{
+      const unit=clock?Math.min(.07,length/(list.length+1)):.075
+      const end=list.length-nucleus-1
+      const delay=s.coda||s.mode==='HOLD'
+      let pos=Math.min(nucleus,Math.floor(age/unit))
+      if(released&&delay&&end)pos=nucleus+1+Math.floor(this.release/.085)
+      else if(!delay&&age>nucleus*unit+(clock?length-list.length*unit:.21))
+        pos=nucleus+1+Math.floor((age-nucleus*unit-(clock?length-list.length*unit:.21))/unit)
+      sound=list[Math.min(list.length-1,pos)]
+    }
+    this.elapsed+=dt
+    if(this.lastPhone!==sound){
+      this.phoneAge=0
+      this.lastPhone=sound
+    }
+    const t=this.phoneAge
+    this.phoneAge+=dt
+    const f=phones[sound],to=phones[glide[sound]]
+    const slide=to?Math.min(1,Math.max(0,(t-.065)/.16)):0
+    const mix=robot||!s.smooth||!this.age?1:1-Math.exp(-dt/s.smooth)
+    const jump=robot&&this.tick%2?s.shift:0
+    const size=p.size*(1+.2*engine.head+.09*p.sweep*sin(engine.lfo))*(jump?1.23:1)
+    for(let i=0;i<3;i++){
+      const hz=(to?f[i]+(to[i]-f[i])*slide:f[i])*size
+      this.freq[i]+=(hz-this.freq[i])*mix
+      this.tract[i].tune(this.freq[i],i===0?5:9,sr)
+    }
+    const burst=f[6]?Math.exp(-t*1000/f[6]):1
+    this.tract[3].tune(f[5]||3000,2,sr)
+    this.voicing+=((f[3]??1)-this.voicing)*mix
+    this.hiss+=((f[4]||0)*burst-this.hiss)*(f[6]?1:Math.max(.22,mix))
+    this.transpose+=(offset-this.transpose)*mix
+    const detune=(this.startTime%3-1)*s.spread/100
+    const src=this.source
+    src.fill(0)
+    this.render(src,p,sr,pitch*2**((jump+this.transpose+detune)/12),engine.head,true)
+    const [a,b,c,noise]=this.tract
+    const fade=released?Math.max(0,1-this.release/s.time[2]):Math.min(1,this.age/.012)
+    const gate=robot&&(age>length*.82||Math.sin(150*age)>1-s.glitch)?.06:1
+    const trill=sound==='R'?.72+.28*sin(27*t):1
+    const nasal=sound==='M'||sound==='N'||sound==='NG'
+    const amount=this.velocity*fade*gate
+    for(let i=0;i<out.length;i++){
+      this.seed=(Math.imul(this.seed,1664525)+1013904223)|0
+      const air=noise.run(this.seed/2147483648)*(this.hiss+.045*engine.head)*amount
+      const x=src[i]*this.voicing*trill*gate
+      const low=a.run(x),mid=b.run(x),high=c.run(x)
+      const voiced=nasal?low*2+.21*mid+.07*x:2.1*low+1.65*mid+.98*high+.11*x
+      out[i]+=voiced*(.45+.65*p.focus)+x*(1-p.focus)*.6+air*1.65
+    }
+  }
+  render(buf, p, sr, pitch, head, singing=false) {
     const count = buf.length,
       dt = count / sr,
       width = [2, 4, 8, 1][p.route]
@@ -69,13 +147,14 @@ class Voice {
     for (let j = 15; j >= 0; j--) {
       const o = ops[j],
         before = env[j]
-      const after =
+      let after =
         this.release >= 0
-          ? this.tail[j] * Math.max(0, 1 - this.release / o.release)
+          ? this.tail[j] * Math.max(0, 1 - this.release / (singing?p.speech.time[2]:o.release))
           : this.age < o.attack
             ? this.age / o.attack
             : o.sustain +
               (1 - o.sustain) * Math.max(0, 1 - (this.age - o.attack) / o.decay)
+      if(singing&&this.release<0&&j===0)after=Math.max(after,.75)
       env[j] = after
       if (!o.level || (!before && !after)) {
         if (j < 8 && j % width) this.bus.fill(0)
@@ -141,14 +220,41 @@ export class Engine {
         0
   }
   set(p) {
+    const s=p.speech
+    const signature=[s?.mode,p.name,s?.line.length].join("|")
+    if(this.signature!==signature)this.reset()
+    this.signature=signature
     this.p = p
+    this.singing=s&&s.mode!=='OFF'
+    this.lines=s?.line.map(parse)
     for (const v of this.voices)
       for (let j = 0; j < 8; j++)
         v.peaks[j].tune(460 * p.ops[8 + j].ratio, 4, this.sr)
   }
+  reset(){
+    this.step=this.elapsed=this.tick=0
+    this.since=1
+    this.played=false
+  }
+  advance(){
+    if(this.step+1<this.lines.length)this.step++
+    else if(this.p.speech.loop)this.step=0
+  }
   note(id, n, v) {
     for (const a of this.voices) if (a.active && a.id === id) a.stop()
-    if (!v) return
+    const mode=this.p?.speech?.mode
+    if(!v){
+      if(mode==='RELEASE'&&this.played&&!this.voices.some(a=>a.active&&a.release<0)){
+        this.advance()
+        this.played=false
+      }
+      return
+    }
+    if(this.singing&&this.since>.042){
+      if(this.played&&(mode==='NOTE'||mode==='HOLD'))this.advance()
+      this.since=0
+      this.played=true
+    }
     let voice = this.voices.find((a) => !a.active)
     if (!voice)
       voice = this.voices.reduce((a, b) =>
@@ -158,6 +264,8 @@ export class Engine {
           : b,
       )
     voice.start(id, n, v, ++this.clock)
+    voice.slot=this.step|0
+    voice.tick=this.tick
   }
   render(buf) {
     buf.fill(0)
@@ -167,13 +275,30 @@ export class Engine {
     if (!p) return
     this.lfo = (this.lfo + p.rate * dt) % 1
     this.register = (this.register + p.flip * dt) % 1
-    this.step = p.seq ? (this.step + (p.bpm * dt) / 30) % 8 : 0
+    this.since+=dt
+    if(this.singing){
+      const s=p.speech
+      if((s.mode==='CLOCK'||s.mode==='ROBOT')&&this.played){
+        const repeats=s.mode==='ROBOT'?s.repeat:1
+        this.elapsed+=dt*p.bpm*repeats/30
+        if(this.elapsed>=1){
+          this.elapsed--
+          if((this.tick+1)%repeats===0)this.advance()
+          this.tick++
+        }
+      }
+    }else this.step = p.seq ? (this.step + (p.bpm * dt) / 30) % 8 : 0
     const l = sin(this.lfo)
     this.head +=
-      ((p.jodel && this.register > 0.5 ? p.head : 0) - this.head) *
+      ((p.jodel && (p.speech?.manual==="HEAD"||(p.speech?.manual!=="CHEST"&&this.register > 0.5)) ? p.head : 0) - this.head) *
       Math.min(1, dt * 65)
     const pitch =
       2 ** ((this.bend + (l * p.vibrato) / 100 + p.jump * this.head) / 12)
+    if(this.singing){
+      for(const v of this.voices)if(v.active)v.sing(buf,this,pitch)
+      for(let i=0;i<buf.length;i++)buf[i]=Math.tanh(buf[i]*.22)
+      return
+    }
     for (const v of this.voices)
       if (v.active) v.render(buf, p, sr, pitch, this.head)
     const target = Math.min(
