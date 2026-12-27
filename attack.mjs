@@ -191,7 +191,8 @@ for (const phone of 'S SCH CH F H T K B D G Z V TH DH ZH R L M N NG J W'.split(
   }
   const x = attack(Engine)
   assert(rms2(x) > 1e-7, phone)
-  if (Old) assert.deepEqual(x, attack(Old), phone)
+  if (Old && phone === 'H') assert(highs(x)[0] < highs(attack(Old))[0] / 10)
+  else if (Old) assert.deepEqual(x, attack(Old), phone)
 }
 // Rapid chords, repeated keys, steals and tails. A stolen voice must start clean.
 for (const rate of [44100, 48000]) {
@@ -257,7 +258,7 @@ if (Old) {
 }
 // Compare a stolen SCH voice with a fresh one under identical phase, seed,
 // pitch and gain. Silence the other eleven slots without changing allocation.
-for (const previous of ['SCH', 'P', 'CH']) {
+for (const previous of ['SCH', 'P', 'CH', 'H']) {
   const p = patch(0, [previous, 'I'])
   p.sweep = p.vibrato = p.speech.spread = 0
   const e = setup(Engine, p)

@@ -39,6 +39,7 @@ class Voice {
     this.tail = new Float64Array(16)
     this.active = false
     this.tract = Array.from({ length: 4 }, () => new Peak())
+    this.breathBand = new Peak()
     this.lip = new Peak()
     this.lipBand = new Peak()
     this.source = new Float32Array(128)
@@ -50,6 +51,8 @@ class Voice {
     this.velocity = velocity
     this.age = 0
     this.elapsed = this.phoneAge = this.hiss = this.transpose = 0
+    this.breathBand.x = this.breathBand.y = 0
+    this.aspiration = 0
     this.voicing = 1
     this.lastPhone = ''
     this.lipBurst = false
@@ -157,6 +160,18 @@ class Voice {
     }
     this.tract[3].tune(f[5] || 3000, 2, sr)
     this.voicing += ((f[3] ?? 1) - this.voicing) * mix
+    // H is glottal aspiration. Feed it through the tract, never through
+    // the direct sibilant path that retunes to 3 kHz on a vowel.
+    const aspirated = sound === 'H'
+    if (aspirated && !t) this.breathBand.tune(f[5] * 0.6, 1.4, sr)
+    const breathTarget = aspirated
+      ? f[4] * 0.78 * (released ? Math.exp(-this.release / 0.08) : 1)
+      : 0
+    let breath = this.aspiration
+    const nextBreath =
+      breath + (breathTarget - breath) * Math.min(1, dt / 0.009)
+    const breathStep = (nextBreath - breath) / out.length
+    this.aspiration = nextBreath < 1e-7 ? 0 : nextBreath
     if (released && sound === 'V') {
       // A voiced labiodental ends with brief, weak friction. It must not
       // sustain the onset noise for the full pitched release.
@@ -164,7 +179,8 @@ class Voice {
       this.hiss += (friction - this.hiss) * mix
     } else {
       this.hiss +=
-        ((f[4] || 0) * burst - this.hiss) * (f[6] ? 1 : Math.max(0.22, mix))
+        ((aspirated ? 0 : f[4] || 0) * burst - this.hiss) *
+        (f[6] ? 1 : Math.max(0.22, mix))
     }
     this.transpose += (offset - this.transpose) * mix
     const detune = (((this.startTime % 3) - 1) * s.spread) / 100
@@ -196,12 +212,17 @@ class Voice {
       // Normalize the energy of the two resonances (Q = 2 and 1.5).
       const air = this.lipBurst
         ? (this.lip.run(this.lipBand.run(white)) * 1.32 * this.hiss +
-            turbulence * 0.045 * engine.head) * amount
+            turbulence * 0.045 * engine.head) *
+          amount
         : turbulence * (this.hiss + 0.045 * engine.head) * amount
       const x = src[i] * this.voicing * trill * gate
-      const low = a.run(x),
-        mid = b.run(x),
-        high = c.run(x)
+      const excitation = breath
+        ? x + breath * this.breathBand.run(white) * amount
+        : x
+      breath += breathStep
+      const low = a.run(excitation),
+        mid = b.run(excitation),
+        high = c.run(excitation)
       const voiced = nasal
         ? low * 2 + 0.21 * mid + 0.07 * x
         : 2.1 * low + 1.65 * mid + 0.98 * high + 0.11 * x

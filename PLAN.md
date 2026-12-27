@@ -21,3 +21,7 @@ Owner authorizes tested static releases via gh-pages only. No merge to main.
 - [x] Verify public gh-pages asset and browser audio.
 - [x] Attack-only Pages run 52121650519 succeeded. Reproduce the additional Vox / Haut V release report on that build, then verify both fixes together.
 - [x] Compare AH to V release under NOTE with English I love you, coda enabled, 35 ms morph and 680 ms release. Preserve the voiced path and other final consonants.
+
+## H aspiration · WEB
+- [x] Reproduce H hiss, separate aspiration from direct frication and compare H, HO, O, SCH O and H releases against e2cd05e.
+- [ ] Verify the updated AudioWorklet on Pages.

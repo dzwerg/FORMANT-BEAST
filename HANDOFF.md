@@ -44,3 +44,9 @@ Combined release candidate passed attack.mjs, release.mjs, release.cjs, test.mjs
 
 ## Combined attack and release correction · live
 Development bc403b6 published on gh-pages 9b007e2, successful run 52122129876. Compared public engine.js?v=alpine1 byte for byte with the tested engine. The only deployed change from c359307 is web/engine.js. Public Chromium release.cjs passed with 14 V frames, correct AH and U and a -17.34 dB high/low ratio compared with -0.30 dB on 8cdee1c. Public browser.cjs and alpine.cjs also passed. As before, isolated Chromium trust store for the environment proxy, MIDI simulated. Existing open tabs need to reload the worklet. No merge to main.
+
+## H aspiration
+At e2cd05e H used the direct fricative path with gain 0.7, bypassing the tract. On H → vowel the remaining noise was shifted from 1550 to 3000 Hz. Held H could also hiss across its entire release. Changed H alone to a per-voice breath source feeding the existing formants. Its level is interpolated independently and decays on key-up. No global filtering or note timing changes. Added H steal coverage. The legacy H equality assertion now checks reduced HF energy, with other consonants still checked for equality.
+
+Archive e2cd05e:web and run node aspiration.mjs with the archived engine.js path. 960 onsets in Vox / Haut at 44.1/48 kHz, 120 per vowel, three velocities. Minimum per-vowel mean reduction in the 2.5–8 kHz band over 50 ms was 15.54 dB. Late release of isolated H and A H dropped about 30 dB in that band. O, SCH O, CH E N, P AU L, L AH V, FA and SA were unchanged in paired tests. node aspiration.cjs [URL] renders the actual worklet in Chromium. It failed on the previous Pages release, HO onset -32.49 dBFS, and passed locally at -41.78 dBFS with unchanged sustained O. Browser tests do not establish subjective intelligibility on hardware.
+Local tests passed for aspiration, attack, release, vocals, engine, MIDI, UI, WAV and Teacher.
